@@ -111,7 +111,7 @@ async function startCall(auto,peerArg){
     const call=hpHex(crypto.getRandomValues(new Uint8Array(8))); RTC_CALL={id:call,peer:peer};
 
     const legs=rtcLegDevs(card).map(dev=>({dev:dev,pc:null,dc:null,sdp:'',fp:'',ans:false})); RTC_LEGS=legs;
-    for(const l of legs){ l.pc=new RTCPeerConnection(RTCCFG); rtcLegWire(l,peer); }
+    for(const l of legs){ l.pc=new RTCPeerConnection((typeof rtcCfgFor==='function')?rtcCfgFor(peer):RTCCFG); rtcLegWire(l,peer); }
     PC=legs[0].pc; DC=legs[0].dc; RTC_PEER=peer; rtcUi();
     await Promise.all(legs.map(async l=>{ await l.pc.setLocalDescription(await l.pc.createOffer()); await waitGathering(l.pc); l.sdp=l.pc.localDescription.sdp; l.fp=extractFingerprint(l.sdp); if(!l.fp) throw new Error(T('e_nofp')); }));
     if(RTC_LEGS!==legs) return;
@@ -215,7 +215,7 @@ async function rtcOnSig(r){
   RTC_PEER=from; RTC_DEV=r.fromDev||null; setMode('calling'); CALL_DEADLINE=Date.now()+RTC_WAIT_ANSWER+RTC_WAIT_PUT; rtcWatch();
   try{
     addStat(TL('sys_incoming',{who:nickOf(from)}));
-    PC=new RTCPeerConnection(RTCCFG);
+    PC=new RTCPeerConnection((typeof rtcCfgFor==='function')?rtcCfgFor(from):RTCCFG);
     PC.onconnectionstatechange=()=>{ try{ const st=PC&&PC.connectionState; if((st==='disconnected'||st==='failed'||st==='closed')&&MODE==='connected'){ addStat(TL('sys_line_dead')); hangup(); } }catch(e){} };
     PC.ondatachannel=e=>wireDC(e.channel,from);
     await PC.setRemoteDescription({type:'offer',sdp:o.sdp});
