@@ -135,10 +135,10 @@ async function hpOldVisit(why){
       if(o&&Array.isArray(o.push)){
         const ids=[]; const f976=(typeof hpF976Begin==='function')?hpF976Begin(O.url):null;
         for(const m0 of o.push){ if(f976&&hpF976Stop(f976)) break; if(!m0||typeof m0.id!=='string') continue; let m=m0;
-          if(m0.big===1){   if(typeof hpSeenLoad==='function'&&hpSeenLoad().has(m0.id)){ ids.push(m0.id); continue; }
+          if(typeof m0.b==='string'&&typeof hpF1083Body==='function'){   if(typeof hpSeenLoad==='function'&&hpSeenLoad().has(m0.id)){ try{ await send({op:'fdone',b:[m0.b]}); }catch(e){} ids.push(m0.id); continue; } const r=await hpF1083Body(send,out,m0,O.url); if(!r){ hpLog('前の郵便受け（'+O.url+'）の本体つきの手紙 '+m0.id+' を受け取れない（次の見回りで）'); if(f976&&hpF976Miss(f976)) break; continue; } if(r.err){ ids.push(m0.id); continue; } m=r; } else if(m0.big===1){   if(typeof hpSeenLoad==='function'&&hpSeenLoad().has(m0.id)){ ids.push(m0.id); continue; }
             const r=(typeof hpRxFetch==='function')?await hpRxFetch(askOld,m0,hpRxOf(O.url)):null; if(!r){ hpLog('前の郵便受け（'+O.url+'）の大きい手紙 '+m0.id+' を受け取れない（次の見回りで）'); if(f976&&hpF976Miss(f976)) break; continue; } if(r.err){ ids.push(m0.id); continue; } m=r; }
           ids.push(m.id); if(hpSeen(m.id,m.exp)) continue; n++;
-          try{ await hpDeliver(m); }catch(e){ hpLog('前の郵便受けの手紙を開けられない '+m.id+' '+((e&&e.message)||e)); if(e&&e.hpOpen&&typeof hpOpenFail==='function') hpOpenFail(e); }
+          try{ await hpDeliver(m); }catch(e){ hpLog('前の郵便受けの手紙を開けられない '+m.id+' '+((e&&e.message)||e)); if(e&&e.hpOpen&&typeof hpOpenFail==='function') hpOpenFail(e); } if(typeof m0.b==='string'){ try{ await send({op:'fdone',b:[m0.b]}); }catch(e){} }
           if(f976&&hpF976Kept(f976)) break; }
         try{ hpSeenSave(); }catch(e){}
         try{ if(ids.length) await send({op:'sync',got:ids,v:2,max:(typeof hpRxOf==='function'?hpRxOf(O.url):100000)});   if(ids.length&&f976&&(f976.part||o.left>0)) idle=HP_F976.IDLE; }catch(e){ if(!(f976&&f976.stop)) throw e; }
