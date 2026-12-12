@@ -48,6 +48,18 @@ function hpSwLetterWait(cs) {
     const t1 = setTimeout(() => fin(null), 1500);
     for (const c of cs) { try { const ch = new MessageChannel(); ch.port1.onmessage = (m) => { const d = (m && m.data) || {}; if (d.t === 'alive') { clearTimeout(t1); if (!t2) t2 = setTimeout(() => fin({ peer: '', n: 0 }), 8000); } else if (d.t === 'ready') fin({ peer: String(d.peer || ''), n: Number(d.n) || 0 }); }; c.postMessage({ t: 'hp-letter-push' }, [ch.port2]); } catch (x) { } } }); }
 function hpSwLetterText(n, ja) { return n > 1 ? (ja ? '手紙が ' + n + ' 通届きました' : n + ' letters have arrived') : (ja ? '手紙が届きました' : 'A letter has arrived'); }
+
+function hpSwAsk(client, msg, ms) { return new Promise((res) => { let done = false; const fin = (v) => { if (!done) { done = true; res(v); } }; try { const ch = new MessageChannel(); ch.port1.onmessage = (ev) => fin((ev && ev.data) || null); client.postMessage(msg, [ch.port2]); setTimeout(() => fin(null), ms); } catch (x) { fin(null); } }); }
+async function hpSwBody(e) { try { const u = new URL(e.request.url), tok = u.pathname.slice(5).replace(/\.[a-z0-9]+$/i, ''), range = String(e.request.headers.get('range') || '').trim();
+    let client = null; try { if (e.clientId) client = await self.clients.get(e.clientId); } catch (x) { client = null; }
+    if (!client) { const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); client = all.find((c) => c.visibilityState === 'visible') || all[0] || null; }
+    if (!client) return new Response('', { status: 503, headers: { 'X-Hp-Body': '1' } });
+    const m = /^bytes=(\d+)-(\d*)$/.exec(range), a = m ? Number(m[1]) : 0, b = (m && m[2] !== '') ? Number(m[2]) + 1 : 0;
+    const r = await hpSwAsk(client, { t: 'hp-body', tok: tok, a: a, b: b }, 15000); if (!r || !r.ok) return new Response('', { status: (r && r.gone) ? 404 : 503, headers: { 'X-Hp-Body': '1' } });
+    const n = r.bytes ? r.bytes.byteLength : 0, h = { 'Content-Type': r.type || 'application/octet-stream', 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store', 'Content-Length': String(n), 'X-Hp-Body': '1' };
+    if (m) { if (a >= r.size) return new Response('', { status: 416, headers: { 'Content-Range': 'bytes */' + r.size, 'X-Hp-Body': '1' } }); h['Content-Range'] = 'bytes ' + a + '-' + (a + n - 1) + '/' + r.size; return new Response(r.bytes, { status: 206, headers: h }); }
+    return new Response(r.bytes, { status: 200, headers: h }); } catch (x) { return new Response('', { status: 500, headers: { 'X-Hp-Body': '1' } }); } }
+self.addEventListener('fetch', (e) => { try { const u = new URL(e.request.url); if (u.origin === self.location.origin && u.pathname.indexOf('/hpv/') === 0) e.respondWith(hpSwBody(e)); } catch (x) { } });
 self.addEventListener('push', (e) => {
   let ja = true; try { ja = /^ja/i.test(String((self.navigator && self.navigator.language) || 'ja')); } catch (x) { }
   let ls = null; try { const d = e.data ? e.data.json() : null; if (d && d.x !== undefined) ls = hpSwLease(d, ja); } catch (x) { ls = null; }
