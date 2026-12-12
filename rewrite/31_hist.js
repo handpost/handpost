@@ -76,7 +76,7 @@ async function hpHOpen(){
   const recs=await new Promise(res=>{ try{
       const tx=db.transaction(HP_H_ST,'readonly'), out=[];
       const q=tx.objectStore(HP_H_ST).openCursor(IDBKeyRange.bound(pre,pre+'\uffff'));
-      q.onsuccess=e=>{ const c=e.target.result; if(!c){ res(out); return; } out.push([String(c.key),c.value]); c.continue(); };
+      q.onsuccess=e=>{ const c=e.target.result; if(!c){ res(out); return; } out.push([String(c.key),c.value]); try{ c.continue(); }catch(x){ res(out); } };
       q.onerror=()=>res(out);
     }catch(e){ res([]); } });
   const got={}; let bad=0;
@@ -154,7 +154,7 @@ async function hpHBlobMigrate(){
   const pre=ID.address+':';
   const olds=await new Promise(res=>{ try{ const tx=db.transaction(HP_B_ST,'readonly'), out=[];
       const q=tx.objectStore(HP_B_ST).openCursor(IDBKeyRange.bound(pre,pre+'￿'));
-      q.onsuccess=e=>{ const c=e.target.result; if(!c){ res(out); return; } out.push([String(c.key),c.value]); c.continue(); };
+      q.onsuccess=e=>{ const c=e.target.result; if(!c){ res(out); return; } out.push([String(c.key),c.value]); try{ c.continue(); }catch(x){ res(out); } };
       q.onerror=()=>res(out); }catch(e){ res([]); } });
   let n=0;
   for(const o of olds){
@@ -176,7 +176,7 @@ async function hpHBlobBytes(){
   const pre=hpHPre()+'|b';
   return await new Promise(res=>{ try{ const tx=db.transaction(HP_B_ST,'readonly'); let n=0,bytes=0;
       const q=tx.objectStore(HP_B_ST).openCursor(IDBKeyRange.bound(pre,pre+'\uffff'));
-      q.onsuccess=e=>{ const c=e.target.result; if(!c){ res({n:n,bytes:bytes}); return; } const v=c.value||{}; n++; bytes+=Number(v.sz)||((v.c&&v.c.length)||0); c.continue(); };
+      q.onsuccess=e=>{ const c=e.target.result; if(!c){ res({n:n,bytes:bytes}); return; } const v=c.value||{}; n++; bytes+=Number(v.sz)||((v.c&&v.c.length)||0); try{ c.continue(); }catch(x){ res({n:n,bytes:bytes}); } };
       q.onerror=()=>res({n:n,bytes:bytes}); }catch(e){ res({n:0,bytes:0}); } });
 }
 async function hpHUsage(){
