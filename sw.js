@@ -59,7 +59,32 @@ async function hpSwBody(e) { try { const u = new URL(e.request.url), tok = u.pat
     const n = r.bytes ? r.bytes.byteLength : 0, h = { 'Content-Type': r.type || 'application/octet-stream', 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store', 'Content-Length': String(n), 'X-Hp-Body': '1' };
     if (m) { if (a >= r.size) return new Response('', { status: 416, headers: { 'Content-Range': 'bytes */' + r.size, 'X-Hp-Body': '1' } }); h['Content-Range'] = 'bytes ' + a + '-' + (a + n - 1) + '/' + r.size; return new Response(r.bytes, { status: 206, headers: h }); }
     return new Response(r.bytes, { status: 200, headers: h }); } catch (x) { return new Response('', { status: 500, headers: { 'X-Hp-Body': '1' } }); } }
-self.addEventListener('fetch', (e) => { try { const u = new URL(e.request.url); if (u.origin === self.location.origin && u.pathname.indexOf('/hpv/') === 0) e.respondWith(hpSwBody(e)); } catch (x) { } });
+
+const HP_SW_PG = { box: 'hp-prog-meta', meta: '/__hp_prog_meta__', last: '/__hp_prog_last__', navMs: 6000, subMs: 8000, win: 30000, down: 0, copy: new Set(), navs: ['/', '/index.html', '/give.html', '/xm.html'], tops: ['/manifest.json', '/jsqr.js', '/give.js', '/xm.js'], mark: '<title>Handpost</title>' };
+function hpSwPgWant(req, u) { try { if (req.method !== 'GET' || req.headers.has('range')) return false; const p = u.pathname;
+    if (req.mode === 'navigate') return HP_SW_PG.navs.indexOf(p) >= 0;
+    return /^\/(keep|rewrite|icons)\//.test(p) || (/^\/lib\//.test(p) && !/^\/lib\/(vt|seg|pdf|box)\//.test(p)) || HP_SW_PG.tops.indexOf(p) >= 0; } catch (x) { return false; } }
+async function hpSwPgMeta() { try { const c = await caches.open(HP_SW_PG.box), r = await c.match(HP_SW_PG.meta); if (!r) return null; const j = await r.json(); return (j && j.v === 1 && j.ok === 1 && typeof j.cur === 'string' && /^hp-prog-[0-9a-f]{16}$/.test(j.cur)) ? j : null; } catch (x) { return null; } }
+async function hpSwPgFrom(key, loose) { try { const m = await hpSwPgMeta(); if (!m) return null; const c = await caches.open(m.cur); let r = await c.match(key); if (!r && loose) r = await c.match(key, { ignoreSearch: true }); return r ? { r: r, m: m } : null; } catch (x) { return null; } }
+async function hpSwPgGood(r, nav) { try { if (!r) return false; if (r.type === 'opaqueredirect') return true; if (!nav) return r.ok || r.status === 304; if (!r.ok) return false;
+    const t = await r.clone().text(); return t.indexOf(HP_SW_PG.mark) >= 0; } catch (x) { return false; } }
+async function hpSwPgIsCopy(e) { try { const id = String(e.clientId || ''); if (id && HP_SW_PG.copy.has(id)) return true; if (Date.now() - HP_SW_PG.down < HP_SW_PG.win) return true; if (!id) return false;
+    const c = await self.clients.get(id); if (!c || c.type !== 'window') return false; const a = await hpSwAsk(c, { t: 'hp-prog-ask' }, 1000); if (a && a.copy === true) { if (HP_SW_PG.copy.size > 64) HP_SW_PG.copy.clear(); HP_SW_PG.copy.add(id); return true; } return false; } catch (x) { return false; } }
+function hpSwPgDown(e, m) { try { const now = Date.now(); HP_SW_PG.down = now; try { if (e.resultingClientId) HP_SW_PG.copy.add(String(e.resultingClientId)); } catch (x) { }
+    e.waitUntil(caches.open(HP_SW_PG.box).then((c) => c.put(HP_SW_PG.last, new Response(JSON.stringify({ at: now, n: Number(m.n) || 0, fp: String(m.fp || '') }), { headers: { 'Content-Type': 'application/json' } }))).catch(() => { })); } catch (x) { } }
+function hpSwPgUp(e) { try { HP_SW_PG.down = 0; e.waitUntil(caches.open(HP_SW_PG.box).then((c) => c.delete(HP_SW_PG.last)).catch(() => { })); } catch (x) { } }
+async function hpSwPg(e, u) { const req = e.request, nav = req.mode === 'navigate', ver = /(^|&)v=[0-9a-f]{12}(&|$)/.test(u.search.slice(1));
+  const key = nav ? ((u.pathname === '/' || u.pathname === '/index.html') ? '/index.html' : u.pathname) : (u.pathname + u.search);
+  if (!nav && HP_SW_PG.copy.has(String(e.clientId || ''))) { const h0 = await hpSwPgFrom(key, !ver); if (h0) return h0.r; }
+  const ms = nav ? HP_SW_PG.navMs : (ver ? HP_SW_PG.subMs : 0); let ac = null; try { if (ms > 0 && typeof AbortController === 'function') ac = new AbortController(); } catch (x) { ac = null; }
+  const net = (ac ? fetch(req, { signal: ac.signal }) : fetch(req)).then((r) => ({ r: r }), (x) => ({ x: x }));
+  let a = ms > 0 ? await Promise.race([net, new Promise((res) => setTimeout(() => res(null), ms))]) : await net;
+  if (a && a.r && (await hpSwPgGood(a.r, nav))) { if (nav && HP_SW_PG.down) hpSwPgUp(e); return a.r; }
+  let h = null; if (nav || ver || (await hpSwPgIsCopy(e))) h = await hpSwPgFrom(key, !nav && !ver);
+  if (h) { if (!a) { try { if (ac) ac.abort(); } catch (x) { } } if (nav) hpSwPgDown(e, h.m); return h.r; }
+  if (!a) a = await net;
+  if (a.r) return a.r; throw a.x; }
+self.addEventListener('fetch', (e) => { try { const u = new URL(e.request.url); if (u.origin !== self.location.origin) return; if (u.pathname.indexOf('/hpv/') === 0) { e.respondWith(hpSwBody(e)); return; } if (hpSwPgWant(e.request, u)) e.respondWith(hpSwPg(e, u)); } catch (x) { } });
 self.addEventListener('push', (e) => {
   let ja = true; try { ja = /^ja/i.test(String((self.navigator && self.navigator.language) || 'ja')); } catch (x) { }
   let ls = null; try { const d = e.data ? e.data.json() : null; if (d && d.x !== undefined) ls = hpSwLease(d, ja); } catch (x) { ls = null; }
