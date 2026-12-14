@@ -641,7 +641,7 @@ async function hpAxLedger(acct,C,onProg){
     for(const k of ks){ const I=inf[k]; let paid=I.unit, mom=0; for(const h of Object.keys(I.ext)){ if(okh[h]){ paid+=I.ext[h]; if(okh[h]>mom) mom=okh[h]; } }
       const nm=(I.buy&&I.unit>0)?Math.round(paid/I.unit):0; let exp=0;
       if(nm>0) exp=I.buy+nm*size*1000; else if(mom>1&&C){ try{ exp=hpMomStart(mom,C); }catch(e){ exp=0; } }
-      toks.push({tok:k,host:I.host,dom:(hosts[I.host]&&hosts[I.host].dom)||'',buy:I.buy,exp:exp,acq:I.hash?(acq[I.hash]||''):''}); }
+      toks.push({tok:k,host:I.host,dom:(hosts[I.host]&&hosts[I.host].dom)||'',buy:I.buy,exp:exp,acq:I.hash?(acq[I.hash]||''):'',unit:I.unit}); }
     return {toks:toks,hosts:hosts,n:n}; },120000,30000); }
 function hpAxKnown(acct,single){
   const out=[], add=u=>{ u=String(u||'').trim().replace(/\/+$/,''); if(hpAxUrlOk(u)&&out.indexOf(u)<0) out.push(u); };
@@ -668,7 +668,7 @@ async function hpAxRows(acct,L,single){
     for(const u of g.u) rows.push({acct:acct,url:u,tok:'',host:g.t[0].host,dom:d,exp:mn,buy:0,amb:g.t.length,src:'amb'});
     for(let i=g.u.length;i<g.t.length;i++) rows.push({acct:acct,url:'',tok:'',host:g.t[0].host,dom:d,exp:0,buy:0,amb:g.t.length,src:''});
     for(const t of g.t) amb.add(t.tok); }
-  for(const t of toks){ if(!amb.has(t.tok)) rows.push({acct:acct,url:t.url,tok:t.tok,host:t.host,dom:t.dom,exp:t.exp,buy:t.buy,amb:0,src:t.src}); }
+  for(const t of toks){ if(!amb.has(t.tok)) rows.push({acct:acct,url:t.url,tok:t.tok,host:t.host,dom:t.dom,exp:t.exp,buy:t.buy,amb:0,src:t.src,unit:Number(t.unit)||0}); }
   return rows; }
 async function hpAxScan(){
   const accts=(typeof hpMfAccts==='function')?hpMfAccts():[];
