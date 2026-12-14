@@ -242,9 +242,9 @@ try{ if(typeof document!=='undefined'&&document.getElementById){ const b=documen
 try{ if(typeof document!=='undefined'&&document.getElementById){ const b=document.getElementById('btn-xm-nick'); if(b&&!b.dataset.hpWired){ b.dataset.hpWired='1'; b.addEventListener('click',()=>{ hpXmNickAsk(); }); } } }catch(e){}
 
 function hpXmLocal(){ try{ const n=String(location.hostname||'').toLowerCase(); return n==='localhost'||n==='::1'||n==='[::1]'||/^127\./.test(n)||/^192\.168\./.test(n)||/^10\./.test(n)||/^172\.(1[6-9]|2\d|3[01])\./.test(n); }catch(e){ return false; } }
-const HP_POST_PKG={path:'lib/post/index.js',size:133440,sha256:'399154d7ae359c763f9a0c414597f00e85bfc426caee1a9898148de8599b7988'};
+const HP_POST_PKG={path:'lib/post/index.js',size:133815,sha256:'24affe662cd76f91b082af496fab1d459b43f6c2ed872a55052081502f3c8de1'};
 const HP_POST_LOADER={path:'lib/post/loader.js',size:1986,sha256:'36c902f3659932c421170a6f768548074e8bc4ef00a28a89e4a5a075a7455d7d'};
-const HP_POST_VER='bk36f1137（2026-12-14）';
+const HP_POST_VER='bk36f1139（2026-12-14）';
 const HP_POST_SIG='lib/post/index.js.sig';
 async function hpRentFile(P){
   let b; try{ const r=await fetch(P.path,{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); b=new Uint8Array(await r.arrayBuffer()); }catch(e){ throw new Error(TF('rn_pkg_read',{why:String((e&&e.message)||e)})); }

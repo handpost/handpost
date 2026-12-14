@@ -58,7 +58,7 @@ async function hpDeliver(m){
   hpLog('開けた '+r.id+' '+r.kind+' 送り手 '+r.from+'（端末 '+String(r.fromDev).slice(0,10)+'…）身元・MAC ok');
   if(hpGoneFrom(r)){ hpLog('外された機械からの手紙（捨てた）'); return; }
   if(!(await hpDevOk(r))){ hpLog('名刺に載っていない機械からの手紙（捨てた）'); return; }
-  if(m&&typeof m.tk==='string'&&ID&&r.from&&r.from!==ID.address) hpTkNote(r.from,m.tk);
+  if(m&&typeof m.tk==='string'&&ID&&r.from&&r.from!==ID.address) hpTkNote(r.from,m.tk); else if(m&&typeof m.tk==='string'&&ID&&r.from&&r.from===ID.address&&typeof hpF1139Mine==='function') hpF1139Mine(m.tk);
   if(r.kind==='msg'&&typeof hpKillLetter==='function'&&(await hpKillLetter(r))) return;
   if(typeof hpDead==='function'&&hpDead(r.from)){ hpLog('無効になった相手からの手紙（捨てた）'); return; }
   if(hpBlocked(r.from)){ hpLog('ブロック中の相手からの手紙（捨てた）'); return; }
